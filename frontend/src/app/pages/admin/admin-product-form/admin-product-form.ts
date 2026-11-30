@@ -88,6 +88,8 @@ export class AdminProductForm implements OnInit {
 
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (id) {
+      // The stock of an existing product is changed from the list, not here
+      this.form.controls.stock.disable();
       this.productId.set(id);
       this.loadProduct(id);
     }
@@ -108,9 +110,9 @@ export class AdminProductForm implements OnInit {
       return;
     }
 
-    const values = this.form.getRawValue();
-    const data: ProductData = { ...values, grade: values.grade || null };
+    const { stock, ...values } = this.form.getRawValue();
     const id = this.productId();
+    const data: ProductData = { ...values, grade: values.grade || null, ...(id ? {} : { stock }) };
     const request = id ? this.productService.updateProduct(id, data) : this.productService.createProduct(data);
 
     this.isSaving.set(true);
@@ -239,7 +241,6 @@ export class AdminProductForm implements OnInit {
       originRegion: product.originRegion ?? '',
       cultivar: product.cultivar ?? '',
       preparation: product.preparation ?? '',
-      stock: product.stock,
       isActive: product.isActive,
     });
   }

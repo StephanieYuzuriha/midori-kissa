@@ -164,7 +164,9 @@ class Product extends Model
         return Media::findByProduct($this->id);
     }
 
-    // Creates the product or saves its changes (RF29, RF30, RF32)
+    // Creates the product or saves its changes (RF29, RF30, RF32). The stock is only saved when the
+    // product is created: later it changes with saveStock() and with the orders, so editing the product
+    // does not overwrite a purchase made at the same time
     public function save(): bool
     {
         $values = [
@@ -177,17 +179,16 @@ class Product extends Model
             $this->originRegion,
             $this->cultivar,
             $this->preparation,
-            $this->stock,
             (int) $this->isActive,
         ];
 
         if ($this->id === 0) {
             $stmt = $this->pdo->prepare(
                 'INSERT INTO products (category_id, name, description, price, weight_grams, grade,
-                    origin_region, cultivar, preparation, stock, is_active)
+                    origin_region, cultivar, preparation, is_active, stock)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
-            $saved = $stmt->execute($values);
+            $saved = $stmt->execute([...$values, $this->stock]);
             $this->id = (int) $this->pdo->lastInsertId();
 
             return $saved;
@@ -195,7 +196,7 @@ class Product extends Model
 
         $stmt = $this->pdo->prepare(
             'UPDATE products SET category_id = ?, name = ?, description = ?, price = ?, weight_grams = ?,
-                grade = ?, origin_region = ?, cultivar = ?, preparation = ?, stock = ?, is_active = ?
+                grade = ?, origin_region = ?, cultivar = ?, preparation = ?, is_active = ?
              WHERE id = ?'
         );
 

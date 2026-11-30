@@ -425,8 +425,10 @@ class ProductController extends Controller
             $errors['grade'] = 'El grado no es válido.';
         }
 
+        // The stock is only given when the product is created; then it changes from the list (updateStock)
+        $isNew = $product->id === 0;
         $stock = $data['stock'] ?? null;
-        if (!is_int($stock) || $stock < 0 || $stock > self::MAX_STOCK) {
+        if ($isNew && (!is_int($stock) || $stock < 0 || $stock > self::MAX_STOCK)) {
             $errors['stock'] = 'El stock debe ser un número entero entre 0 y ' . self::MAX_STOCK . '.';
         }
 
@@ -448,7 +450,9 @@ class ProductController extends Controller
         $product->originRegion = $this->optionalText($data, 'originRegion');
         $product->cultivar = $this->optionalText($data, 'cultivar');
         $product->preparation = $this->optionalText($data, 'preparation');
-        $product->stock = $stock;
+        if ($isNew) {
+            $product->stock = $stock;
+        }
         $product->isActive = $isActive;
 
         return [];

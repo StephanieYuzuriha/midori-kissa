@@ -31,7 +31,7 @@ export interface ProductData {
   originRegion: string;
   cultivar: string;
   preparation: string;
-  stock: number | null;
+  stock?: number | null;   // only when the product is created
   isActive: boolean;
 }
 
