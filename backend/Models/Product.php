@@ -202,6 +202,25 @@ class Product extends Model
         return $stmt->execute([...$values, $this->id]);
     }
 
+    // Publishes or hides the product (RF30). Only this column is updated, so a purchase made
+    // at the same time keeps its change in the stock
+    public function saveActive(bool $isActive): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE products SET is_active = ? WHERE id = ?');
+        $this->isActive = $isActive;
+
+        return $stmt->execute([(int) $isActive, $this->id]);
+    }
+
+    // Sets the units in stock from the admin panel (RF32). Only this column is updated
+    public function saveStock(int $stock): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE products SET stock = ? WHERE id = ?');
+        $this->stock = $stock;
+
+        return $stmt->execute([$stock, $this->id]);
+    }
+
     // A product that appears in some order cannot be deleted, so the order history is kept (RF30)
     public function hasOrders(): bool
     {

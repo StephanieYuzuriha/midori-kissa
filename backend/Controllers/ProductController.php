@@ -222,9 +222,8 @@ class ProductController extends Controller
             return;
         }
 
-        $product->isActive = $isActive;
-        $product->save();
-        Response::json(['product' => $product->toArray()]);
+        $product->saveActive($isActive);
+        Response::json(['product' => Product::findById($id)->toArray()]);
     }
 
     // Changes the units in stock (RF32). Body: {"stock": 12}
@@ -244,8 +243,8 @@ class ProductController extends Controller
             return;
         }
 
-        $product->stock = $stock;
-        $product->save();
+        $product->saveStock($stock);
+        $product = Product::findById($id);
         Response::json(['product' => $product->toArray() + ['lowStock' => $product->isLowStock()]]);
     }
 
