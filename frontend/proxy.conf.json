@@ -2,5 +2,9 @@
   "/api": {
     "target": "https://localhost",
     "secure": false
+  },
+  "/uploads": {
+    "target": "https://localhost",
+    "secure": false
   }
 }

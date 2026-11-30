@@ -10,7 +10,8 @@ RUN npm run build
 FROM php:8.3-apache
 
 # PHP extensions: MySQL and GD with JPEG and WebP to convert the product photos (RS12).
-# fileinfo, used to check the real type of the photos, is already included in the image
+# fileinfo (real type of the photos) and mbstring (length of texts with accents) are already
+# included in the official image, so they are not installed here
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libjpeg62-turbo-dev libpng-dev libwebp-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp \
