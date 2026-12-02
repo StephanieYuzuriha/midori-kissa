@@ -9,7 +9,7 @@ use App\Core\Database;
 class Product extends Model
 {
     // Products per page in the catalog (RF10) and in the admin panel
-    public const PER_PAGE = 10;
+    public const PER_PAGE = 8;
     public const ADMIN_PER_PAGE = 20;
 
     // The admin list highlights the products with fewer units than this (RF32)
