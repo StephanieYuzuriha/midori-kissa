@@ -23,9 +23,9 @@ ini_set('session.use_strict_mode', '1');
 session_set_cookie_params([
     'lifetime' => 0,
     'path' => '/',
-    'secure' => true,
-    'httponly' => true,
-    'samesite' => 'Lax',
+    'secure' => true, // solo viaja por HTTPS
+    'httponly' => true, // JavaScript no puede leerla
+    'samesite' => 'Lax', // no se envía en peticiones POST que vienen de otras webs (CSRF)
 ]);
 session_start();
 
