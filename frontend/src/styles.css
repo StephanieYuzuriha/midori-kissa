@@ -122,10 +122,61 @@ h1, h2, h3, h4, h5, h6,
   font-weight: 700;
 }
 
-/* The page you are on is underlined, not only shown in another color */
-.site-header .nav-link.active {
-  text-decoration: underline;
-  text-underline-offset: 6px;
+/* Green separators between the menu items (decorative, screen readers do not read them) */
+.site-header .navbar-nav .nav-item {
+  display: flex;
+  align-items: center;
+}
+
+.site-header .navbar-nav .nav-item + .nav-item::before,
+.site-header .navbar-brand + .navbar-nav .nav-item:first-child::before {
+  content: "";
+  height: 1.25rem;
+  margin-right: 0.5rem;
+  border-left: 1px solid var(--mk-leaf);
+}
+
+/* On phones the menu takes several lines until the hamburger menu (T18, RI4): no separators */
+@media (max-width: 575.98px) {
+  .site-header .navbar-nav .nav-item::before {
+    display: none;
+  }
+}
+
+.site-header .navbar-text {
+  padding-right: 0.5rem;
+  padding-left: 0.5rem;
+}
+
+/* Green bar under the link: it grows from the centre on hover and stays under the page you are on,
+   so the current page is not only shown in another color */
+.site-header .nav-link {
+  position: relative;
+}
+
+.site-header .nav-link::after {
+  content: "";
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.3rem;
+  left: 0.5rem;
+  height: 2px;
+  background-color: var(--mk-leaf);
+  transform: scaleX(0);
+  transition: transform 0.25s ease;
+}
+
+.site-header .nav-link:hover::after,
+.site-header .nav-link:focus-visible::after,
+.site-header .nav-link.active::after {
+  transform: scaleX(1);
+}
+
+/* Without the animation if the system asks for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .site-header .nav-link::after {
+    transition: none;
+  }
 }
 
 /* The green focus ring is not visible on the dark header */
