@@ -141,3 +141,26 @@ INSERT INTO media (product_id, context, path, alt_text, sort_order) VALUES
     (14, 'product', '/images/products/bote-hermetico-para-matcha.svg', 'Bote hermético para matcha', 1),
     (15, 'product', '/images/products/kit-de-iniciacion-al-matcha.svg', 'Kit de iniciación al matcha', 1),
     (15, 'product', '/images/products/kit-de-iniciacion-al-matcha-2.svg', 'Kit de iniciación al matcha (otra vista)', 2);
+
+-- Sample orders of the test customer, so that "Mis pedidos" and the admin panel are not empty.
+-- None is pending payment. The stock of the products above already counts these sales.
+-- Shipping: 4.95 euros below 50 euros and free from 50 euros (RF19)
+INSERT INTO orders (order_number, user_id, created_at, status, subtotal, shipping_cost, total,
+    shipping_name, shipping_address, shipping_postal_code, shipping_city, shipping_province, shipping_phone) VALUES
+    ('MK-2026-7KD2PA', 2, '2026-11-12 18:24:00', 'delivered', 59.00, 0.00, 59.00,
+        'Lucía Pérez Gómez', 'C/ Ardigales 5, 1.º A', '39700', 'Castro Urdiales', 'Cantabria', '600000002'),
+    ('MK-2026-R4X9TM', 2, '2026-11-28 11:05:00', 'shipped', 40.50, 4.95, 45.45,
+        'Lucía Pérez Gómez', 'C/ Ardigales 5, 1.º A', '39700', 'Castro Urdiales', 'Cantabria', '600000002'),
+    ('MK-2026-C6ZJ5E', 2, '2026-12-05 20:41:00', 'cancelled', 44.90, 4.95, 49.85,
+        'Lucía Pérez Gómez', 'C/ Ardigales 5, 1.º A', '39700', 'Castro Urdiales', 'Cantabria', '600000002'),
+    ('MK-2026-H3WQ8N', 2, '2026-12-10 09:37:00', 'paid', 36.30, 4.95, 41.25,
+        'Lucía Pérez Gómez', 'C/ Ardigales 5, 1.º A', '39700', 'Castro Urdiales', 'Cantabria', '600000002');
+
+INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
+    (1, 15, 1, 59.00),
+    (2, 1, 1, 28.50),
+    (2, 12, 1, 12.00),
+    (3, 7, 1, 9.90),
+    (3, 11, 1, 35.00),
+    (4, 5, 2, 14.90),
+    (4, 10, 1, 6.50);
