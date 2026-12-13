@@ -9,6 +9,9 @@ services:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
+      # Stripe test mode (RF21): secret key and address of the shop where Stripe sends the customer back
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      APP_URL: ${APP_URL:-https://localhost}
     volumes:
       # Mount the backend so code changes are visible without rebuilding
       - ./backend:/var/www/backend

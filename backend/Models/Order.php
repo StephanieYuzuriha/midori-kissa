@@ -150,6 +150,32 @@ class Order extends Model
         return $order;
     }
 
+    // Order of a Stripe payment page, or null
+    public static function findByStripeSession(string $sessionId): ?Order
+    {
+        $stmt = Database::getConnection()->prepare('SELECT order_number FROM orders WHERE stripe_session_id = ?');
+        $stmt->execute([$sessionId]);
+        $orderNumber = $stmt->fetchColumn();
+
+        return $orderNumber === false ? null : self::findByOrderNumber($orderNumber);
+    }
+
+    // Orders still pending payment that were created more than $minutes ago: their payment page
+    // has already expired, so they have to be closed (RF23). $userId limits them to one customer
+    public static function findAbandoned(int $minutes, ?int $userId = null): array
+    {
+        $sql = "SELECT * FROM orders WHERE status = 'pending_payment' AND created_at < NOW() - INTERVAL ? MINUTE";
+        $params = [$minutes];
+        if ($userId !== null) {
+            $sql .= ' AND user_id = ?';
+            $params[] = $userId;
+        }
+        $stmt = Database::getConnection()->prepare($sql);
+        $stmt->execute($params);
+
+        return array_map(fn(array $row) => self::fromRow($row), $stmt->fetchAll());
+    }
+
     // Orders of a customer, newest first, without their lines (RF26)
     public static function findByUser(int $userId): array
     {
@@ -218,6 +244,30 @@ class Order extends Model
         }
 
         $this->status = $newStatus;
+
+        return true;
+    }
+
+    // Saves the id of the Stripe payment page of the order
+    public function saveStripeSession(string $sessionId): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE orders SET stripe_session_id = ? WHERE id = ?');
+        $this->stripeSessionId = $sessionId;
+
+        return $stmt->execute([$sessionId, $this->id]);
+    }
+
+    // «Pagado» after checking the payment with Stripe (RS14). Like cancel(), it only changes the
+    // order if it is still pending, so a cancelled order is never marked as paid
+    public function markPaid(): bool
+    {
+        $stmt = $this->pdo->prepare("UPDATE orders SET status = 'paid' WHERE id = ? AND status = 'pending_payment'");
+        $stmt->execute([$this->id]);
+        if ($stmt->rowCount() !== 1) {
+            return false;
+        }
+
+        $this->status = 'paid';
 
         return true;
     }

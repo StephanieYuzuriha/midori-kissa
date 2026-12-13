@@ -9,8 +9,10 @@ use App\Core\Response;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
+use App\Services\StripeService;
 use DateTime;
 use DomainException;
+use RuntimeException;
 
 // Orders of the logged-in customer. The customer always comes from the session,
 // so nobody can create or see orders of another user (RS7)
@@ -75,6 +77,7 @@ class OrderController extends Controller
     public function myOrders(): void
     {
         $user = $this->auth->requireLogin();
+        $this->settleAbandonedOrders($user->id);
 
         $orders = Order::findByUser($user->id);
         Response::json(['orders' => array_map(fn(Order $order) => $order->toArray(), $orders)]);
@@ -84,6 +87,7 @@ class OrderController extends Controller
     public function show(string $orderNumber): void
     {
         $user = $this->auth->requireLogin();
+        $this->settleAbandonedOrders($user->id);
 
         $order = Order::findByOrderNumber($orderNumber);
         if ($order === null || $order->userId !== $user->id) {
@@ -129,6 +133,7 @@ class OrderController extends Controller
             return;
         }
 
+        $this->settleAbandonedOrders(null);
         $result = Order::findAll($status ?: null, $from ?: null, $to ?: null, $pageNumber);
 
         Response::json([
@@ -143,6 +148,7 @@ class OrderController extends Controller
     public function adminShow(string $orderNumber): void
     {
         $this->auth->requireAdmin();
+        $this->settleAbandonedOrders(null);
 
         $order = Order::findByOrderNumber($orderNumber);
         if ($order === null) {
@@ -172,7 +178,15 @@ class OrderController extends Controller
         }
 
         if ($status === 'cancelled') {
-            $changed = $order->cancel();
+            // The Stripe payment page is closed first, so the customer cannot pay it afterwards.
+            // If it was paid in the meantime, the order becomes «Pagado» and is not cancelled
+            try {
+                (new StripeService())->settleOrder($order);
+            } catch (RuntimeException) {
+                Response::error('No se ha podido comprobar el pago con Stripe. Inténtalo de nuevo en unos minutos.', 502);
+                return;
+            }
+            $changed = $order->status === 'cancelled';
         } elseif ((Order::NEXT_STATUS[$order->status] ?? null) === $status) {
             $changed = $order->changeStatus($status);
         } else {
@@ -210,6 +224,27 @@ class OrderController extends Controller
             ],
             'nextStatuses' => $next,
         ];
+    }
+
+    // Pending orders whose Stripe payment page has already expired: the customer closed the page
+    // without paying or did not come back to the shop. They are checked with Stripe when the orders
+    // are shown, because there are no Stripe webhooks in a local installation (RF23).
+    // If Stripe does not answer, they stay pending and are checked the next time
+    private function settleAbandonedOrders(?int $userId): void
+    {
+        $orders = Order::findAbandoned(StripeService::CHECKOUT_MINUTES + 1, $userId);
+        if (!$orders) {
+            return;
+        }
+
+        $stripe = new StripeService();
+        foreach ($orders as $order) {
+            try {
+                $stripe->settleOrder($order);
+            } catch (RuntimeException) {
+                return;
+            }
+        }
     }
 
     // Date in the format YYYY-MM-DD that exists in the calendar

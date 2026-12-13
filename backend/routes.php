@@ -9,6 +9,7 @@ use App\Controllers\AuthController;
 use App\Controllers\CategoryController;
 use App\Controllers\HealthController;
 use App\Controllers\OrderController;
+use App\Controllers\PaymentController;
 use App\Controllers\ProductController;
 use App\Controllers\UserController;
 
@@ -59,3 +60,8 @@ $router->add('GET', '/shipping', OrderController::class, 'shipping');
 $router->add('POST', '/orders', OrderController::class, 'store');
 $router->add('GET', '/orders/mine', OrderController::class, 'myOrders');
 $router->add('GET', '/orders/{orderNumber}', OrderController::class, 'show');
+
+// Card payment with Stripe Checkout (RF21–RF23)
+$router->add('POST', '/payments/checkout', PaymentController::class, 'createSession');
+$router->add('POST', '/payments/confirm', PaymentController::class, 'confirm');
+$router->add('POST', '/payments/cancel', PaymentController::class, 'cancel');
