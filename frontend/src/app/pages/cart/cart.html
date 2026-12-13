@@ -3,6 +3,10 @@
 @if (isLoading()) {
   <p role="status">Comprobando el carrito…</p>
 } @else {
+  @if (paymentMessage()) {
+    <div class="alert alert-info" role="status">{{ paymentMessage() }}</div>
+  }
+
   @if (errorMessage()) {
     <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
   }

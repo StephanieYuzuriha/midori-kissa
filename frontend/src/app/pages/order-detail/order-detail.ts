@@ -4,11 +4,13 @@ import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ORDER_STATUS, Order } from '../../models/order';
 import { AuthService } from '../../services/auth.service';
+import { CartService } from '../../services/cart.service';
 import { OrderService } from '../../services/order.service';
 import { getRequestError } from '../../shared/form-messages';
 
 // Detail of an order: products, units, prices, shipping address and payment method (RF27).
-// The same page is the confirmation after ordering, with the last step marked (RF25, RI8)
+// The same page is the confirmation after paying, with the last step marked (RF25, RI8):
+// Stripe sends the customer back here with the id of the payment session (RF22)
 @Component({
   selector: 'app-order-detail',
   imports: [RouterLink, CurrencyPipe, DatePipe],
@@ -19,6 +21,7 @@ export class OrderDetail {
   private router = inject(Router);
   private orderService = inject(OrderService);
   private auth = inject(AuthService);
+  private cart = inject(CartService);
 
   protected readonly status = ORDER_STATUS;
   // true in /pedido-confirmado/..., false in Mis pedidos
@@ -30,32 +33,59 @@ export class OrderDetail {
   protected errorMessage = signal('');
 
   constructor() {
-    this.route.paramMap.subscribe((params) => this.loadOrder(params.get('orderNumber') ?? ''));
+    this.route.paramMap.subscribe((params) => {
+      const sessionId = this.route.snapshot.queryParamMap.get('session_id');
+      if (this.isConfirmation && sessionId) {
+        this.confirmPayment(sessionId);
+      } else {
+        this.loadOrder(params.get('orderNumber') ?? '');
+      }
+    });
   }
 
   private loadOrder(orderNumber: string): void {
     this.isLoading.set(true);
     this.orderService.getOrder(orderNumber).subscribe({
-      next: (order) => {
-        this.order.set(order);
-        this.isLoading.set(false);
-      },
-      error: (error: HttpErrorResponse) => {
-        // The server session has expired: log in again and come back to this page
-        if (error.status === 401) {
-          this.auth.loadSession().subscribe(() => {
-            this.router.navigate(['/iniciar-sesion'], { queryParams: { returnUrl: this.router.url } });
-          });
-          return;
-        }
-        // 404: the order does not exist or belongs to another customer (RS7)
-        if (error.status === 404) {
-          this.notFound.set(true);
-        } else {
-          this.errorMessage.set(getRequestError(error));
-        }
-        this.isLoading.set(false);
-      },
+      next: (order) => this.showOrder(order),
+      error: (error: HttpErrorResponse) => this.showError(error),
     });
+  }
+
+  // Back from Stripe: the server checks the payment with Stripe (RS14). If it was paid, the cart
+  // is emptied. The session id is then removed from the address
+  private confirmPayment(sessionId: string): void {
+    this.isLoading.set(true);
+    this.orderService.confirmPayment(sessionId).subscribe({
+      next: (order) => {
+        if (order.status === 'paid') {
+          this.cart.clear();
+        }
+        this.showOrder(order);
+        this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+      },
+      error: (error: HttpErrorResponse) => this.showError(error),
+    });
+  }
+
+  private showOrder(order: Order): void {
+    this.order.set(order);
+    this.isLoading.set(false);
+  }
+
+  private showError(error: HttpErrorResponse): void {
+    // The server session has expired: log in again and come back to this page
+    if (error.status === 401) {
+      this.auth.loadSession().subscribe(() => {
+        this.router.navigate(['/iniciar-sesion'], { queryParams: { returnUrl: this.router.url } });
+      });
+      return;
+    }
+    // 404: the order does not exist or belongs to another customer (RS7)
+    if (error.status === 404) {
+      this.notFound.set(true);
+    } else {
+      this.errorMessage.set(getRequestError(error));
+    }
+    this.isLoading.set(false);
   }
 }

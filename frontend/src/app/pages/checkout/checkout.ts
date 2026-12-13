@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Observable, of, switchMap, tap } from 'rxjs';
 import { NewOrder } from '../../models/order';
 import { AuthService } from '../../services/auth.service';
@@ -17,8 +17,9 @@ import {
 } from '../../shared/form-messages';
 
 // Step 1 of the checkout: shipping data (RF20, RI8). A visitor without an account creates it here
-// adding only a password to the shipping data (RF2). Then the order is created as "pending payment";
-// the card payment with Stripe is added in T16
+// adding only a password to the shipping data (RF2). Then the order is created as "pending payment"
+// and the customer goes to the Stripe page to pay with card (step 2, RF22). The cart is kept until
+// the payment is confirmed, so it is still there if the customer cancels in Stripe (RF23)
 @Component({
   selector: 'app-checkout',
   imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
@@ -28,7 +29,6 @@ export class Checkout implements OnInit {
   protected auth = inject(AuthService);
   protected cart = inject(CartService);
   private orderService = inject(OrderService);
-  private router = inject(Router);
   private fb = inject(NonNullableFormBuilder);
 
   // Same rules and limits as the backend
@@ -103,12 +103,13 @@ export class Checkout implements OnInit {
     this.emailExists.set(false);
 
     this.createAccountIfNeeded()
-      .pipe(switchMap(() => this.orderService.createOrder(this.newOrder())))
+      .pipe(
+        switchMap(() => this.orderService.createOrder(this.newOrder())),
+        switchMap((order) => this.orderService.startPayment(order.orderNumber)),
+      )
       .subscribe({
-        next: (order) => {
-          this.cart.clear();
-          this.router.navigate(['/pedido-confirmado', order.orderNumber], { replaceUrl: true });
-        },
+        // The Stripe page is outside the shop, so the browser leaves the Angular app
+        next: (url) => window.location.assign(url),
         error: (error: HttpErrorResponse) => this.showError(error),
       });
   }
@@ -174,7 +175,8 @@ export class Checkout implements OnInit {
       this.errorMessage.set('Tu sesión ha caducado. Inicia sesión de nuevo para terminar el pedido.');
       return;
     }
-    // 409: a product is sold out or has fewer units. Other errors: connection or server
+    // 409: a product is sold out or has fewer units. 502: Stripe did not answer and the order was
+    // cancelled. Other errors: connection or server
     this.errorMessage.set(getRequestError(error));
   }
 }

@@ -89,6 +89,10 @@ export function setServerErrors(form: FormGroup, error: HttpErrorResponse): bool
 
 // Message shown when a request to the API fails
 export function getRequestError(error: HttpErrorResponse): string {
+  // 502: the shop answered, but the payment service (Stripe) did not. The message says what to do
+  if (error.status === 502 && typeof error.error?.error === 'string') {
+    return error.error.error;
+  }
   if (error.status === 0 || error.status >= 500) {
     return 'No se ha podido conectar con la tienda. Inténtalo de nuevo en unos minutos.';
   }

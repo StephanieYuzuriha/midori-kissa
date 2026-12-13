@@ -36,6 +36,28 @@ export class OrderService {
     return this.http.get<{ order: Order }>(`${this.apiUrl}/${orderNumber}`).pipe(map((response) => response.order));
   }
 
+  // Card payment with Stripe Checkout (RF21–RF23). Returns the address of the Stripe payment page.
+  // The API answers 502 if Stripe does not answer: then it cancels the order and returns the stock
+  startPayment(orderNumber: string): Observable<string> {
+    return this.http
+      .post<{ url: string }>('/api/payments/checkout', { orderNumber })
+      .pipe(map((response) => response.url));
+  }
+
+  // After paying, Stripe sends the customer back with the session id. The server checks the payment with Stripe (RS14)
+  confirmPayment(sessionId: string): Observable<Order> {
+    return this.http
+      .post<{ order: Order }>('/api/payments/confirm', { sessionId })
+      .pipe(map((response) => response.order));
+  }
+
+  // The customer cancelled in the Stripe page: the order is cancelled, unless it was paid (RF23)
+  cancelPayment(orderNumber: string): Observable<Order> {
+    return this.http
+      .post<{ order: Order }>('/api/payments/cancel', { orderNumber })
+      .pipe(map((response) => response.order));
+  }
+
   // Admin panel: all the orders with filters by status and dates (RF33)
   getAdminOrders(filters: AdminOrderFilters): Observable<OrderPage> {
     let params = new HttpParams();

@@ -28,12 +28,19 @@
 } @else {
   @if (order(); as order) {
     @if (isConfirmation) {
-      <!-- Confirmation with the order number (RF25). The payment with Stripe is added in T16 (RF22, RF23) -->
+      <!-- Confirmation with the order number (RF25), after the payment with Stripe (RF22, RF23) -->
       <div class="mb-4">
         @if (order.status === 'pending_payment') {
           <h1 class="h2">Pedido registrado</h1>
           <p class="lead mb-1">Tu número de pedido es <strong>{{ order.orderNumber }}</strong>.</p>
-          <p class="text-body-secondary">El pedido está pendiente de pago. Puedes consultarlo cuando quieras en Mis pedidos.</p>
+          <p class="text-body-secondary">
+            El pago todavía no consta. Si no se completa, el pedido se cancelará automáticamente.
+            Puedes consultarlo en Mis pedidos.
+          </p>
+        } @else if (order.status === 'cancelled') {
+          <h1 class="h2">El pago no se ha completado</h1>
+          <p class="lead mb-1">El pedido <strong>{{ order.orderNumber }}</strong> se ha cancelado.</p>
+          <p class="text-body-secondary">Tus productos siguen en el <a routerLink="/carrito">carrito</a> por si quieres intentarlo de nuevo.</p>
         } @else {
           <h1 class="h2">¡Gracias por tu compra!</h1>
           <p class="lead">Tu número de pedido es <strong>{{ order.orderNumber }}</strong>.</p>
@@ -47,6 +54,9 @@
       Fecha: {{ order.createdAt | date: "d 'de' MMMM 'de' y, HH:mm" }} ·
       Estado: <span class="badge" [class]="status[order.status].badge">{{ status[order.status].label }}</span>
     </p>
+    @if (order.status === 'pending_payment' && !isConfirmation) {
+      <p class="text-body-secondary">Si el pago no se completa en unos 30 minutos, el pedido se cancela automáticamente.</p>
+    }
 
     <div class="row g-4">
       <!-- Products, units and prices (RF27) -->
