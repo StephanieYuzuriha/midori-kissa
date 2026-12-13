@@ -248,13 +248,22 @@ class Order extends Model
         return true;
     }
 
-    // Saves the id of the Stripe payment page of the order
+    // Saves the id of the Stripe payment page of the order, only if the order is still pending and
+    // has no payment page yet. If two requests create a page at the same time, only the first one is
+    // saved and the other one gets false
     public function saveStripeSession(string $sessionId): bool
     {
-        $stmt = $this->pdo->prepare('UPDATE orders SET stripe_session_id = ? WHERE id = ?');
+        $stmt = $this->pdo->prepare(
+            "UPDATE orders SET stripe_session_id = ? WHERE id = ? AND stripe_session_id IS NULL AND status = 'pending_payment'"
+        );
+        $stmt->execute([$sessionId, $this->id]);
+        if ($stmt->rowCount() !== 1) {
+            return false;
+        }
+
         $this->stripeSessionId = $sessionId;
 
-        return $stmt->execute([$sessionId, $this->id]);
+        return true;
     }
 
     // «Pagado» after checking the payment with Stripe (RS14). Like cancel(), it only changes the

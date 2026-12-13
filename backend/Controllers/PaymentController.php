@@ -47,7 +47,19 @@ class PaymentController extends Controller
             return;
         }
 
-        $order->saveStripeSession($session['id']);
+        // If another request saved a payment page for this order at the same time, or the order was
+        // cancelled meanwhile, this page is closed in Stripe and its address is not sent, so the order
+        // never has two payment pages that can be paid
+        if (!$order->saveStripeSession($session['id'])) {
+            try {
+                $this->stripe->expireSession($session['id']);
+            } catch (RuntimeException) {
+                error_log('Stripe: the repeated payment page ' . $session['id'] . ' of the order ' . $order->orderNumber . ' could not be closed');
+            }
+            Response::error('Este pedido ya no se puede pagar.', 409);
+            return;
+        }
+
         Response::json(['url' => $session['url']]);
     }
 
